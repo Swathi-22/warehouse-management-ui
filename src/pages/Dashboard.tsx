@@ -1,0 +1,16 @@
+import { useEffect, useState } from "react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
+import { api } from "../api/client";
+import StatCard from "../components/StatCard";
+import type { DashboardSummary, HistoryPoint, Pallet } from "../types";
+
+export default function Dashboard() {
+  const [summary,setSummary]=useState<DashboardSummary|null>(null);
+  const [history,setHistory]=useState<HistoryPoint[]>([]);
+  const [pallets,setPallets]=useState<Pallet[]>([]);
+  const [error,setError]=useState("");
+  useEffect(()=>{Promise.all([api.get("/dashboard/summary/"),api.get("/dashboard/history/"),api.get("/pallets/")])
+    .then(([s,h,p])=>{setSummary(s.data);setHistory(h.data);setPallets(p.data);})
+    .catch(()=>setError("Dashboard data could not be loaded. You need Admin or Auditor access."));},[]);
+  return <div><div className="page-heading"><div><span className="eyebrow">WAREHOUSE ANALYTICS</span><h1>Operations dashboard</h1><p>Current capacity and seven-day occupancy history.</p></div></div>{error&&<div className="alert alert-danger">{error}</div>}{summary&&<><div className="stats-grid"><StatCard label="Total storage" value={summary.total_locations} hint="Available warehouse slots" icon="bi-grid-3x3-gap" tone="blue"/><StatCard label="Occupied" value={summary.occupied} hint="Currently holding pallets" icon="bi-box-seam" tone="red"/><StatCard label="Free locations" value={summary.free} hint="Ready for inbound pallets" icon="bi-check2-circle" tone="green"/><StatCard label="Occupancy rate" value={`${summary.occupancy_percentage}%`} hint="Current capacity utilization" icon="bi-pie-chart" tone="purple"/></div><div className="panel chart-panel"><div className="panel-heading"><div><h5>Seven-day warehouse occupancy</h5><small>Daily sample snapshots · capacity is 24 storage positions</small></div><span className="status-tag status-info">7 DAYS</span></div><div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><LineChart data={history} margin={{top:10,right:20,left:0,bottom:5}}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="date" tickFormatter={v=>new Date(v+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short"})}/><YAxis domain={[0,24]}/><Tooltip/><Legend/><Line type="monotone" dataKey="occupied" name="Occupied" stroke="#e05a54" strokeWidth={3}/><Line type="monotone" dataKey="free" name="Free" stroke="#26a269" strokeWidth={3}/></LineChart></ResponsiveContainer></div></div><div className="panel mt-4"><div className="panel-heading"><div><h5>Pallet register</h5><small>Active and unloaded pallet records</small></div><span className="status-tag status-info">{pallets.length} RECORDS</span></div><div className="table-responsive"><table className="table align-middle mb-0"><thead><tr><th>Pallet</th><th>Barcode</th><th>Product</th><th>Qty</th><th>Location</th><th>Status</th></tr></thead><tbody>{pallets.map(p=><tr key={p.id}><td className="fw-semibold">{p.pallet_number}</td><td>{p.barcode}</td><td>{p.product_name}</td><td>{p.quantity}</td><td>{p.location_code||"—"}</td><td><span className={`status-tag ${p.status==="ACTIVE"?"status-occupied":"status-muted"}`}>{p.status}</span></td></tr>)}</tbody></table></div></div></>}</div>;
+}
