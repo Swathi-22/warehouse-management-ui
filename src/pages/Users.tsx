@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
-import type { User, Role } from "../types";
+import type { User } from "../types";
 export default function Users() {
   const [users,setUsers]=useState<User[]>([]); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
   async function refresh(){try{const r=await api.get("/users/");setUsers(r.data);}catch{setError("Unable to load users.");}}
